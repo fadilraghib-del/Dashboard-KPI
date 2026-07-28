@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard KPI - Standar Enterprise</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- GOOGLE FONTS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        h1, h2, h3, h4, .font-heading {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        /* ANIMASI MASUK MODAL */
+        .modal-enter {
+            animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* ANIMASI KELUAR MODAL (BARU) */
+        @keyframes slideOut {
+            from {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            to {
+                opacity: 0;
+                transform: translateY(-10px) scale(0.95);
+            }
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+
+        .modal-exit {
+            animation: fadeOut 0.2s ease-in forwards;
+        }
+
+        .modal-exit .modal-enter {
+            animation: slideOut 0.2s ease-in forwards;
+        }
+
+        /* SCROLLBAR CUSTOM */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .reveal-element {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .reveal-element.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+
+<body id="app-body" class="bg-blue-50/40 text-gray-800 font-sans antialiased overflow-x-hidden transition-colors duration-700">
+
+    <!-- NAVBAR (DIPERBARUI KE TEMA CHARCOAL GELAP) -->
+    <nav class="bg-slate-900 border-b border-slate-700 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-2">
+                    <div class="bg-blue-600 p-2 rounded-lg">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round">
+                            <line x1="6" y1="20" x2="6" y2="14"></line>
+                            <line x1="12" y1="20" x2="12" y2="10"></line>
+                            <line x1="18" y1="20" x2="18" y2="4"></line>
+                        </svg>
+                    </div>
+                    <span class="text-xl font-extrabold font-heading text-slate-100 tracking-tight">Dashboard<span
+                            class="text-blue-400">KPI</span></span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="text-right hidden sm:block">
+                        <p class="text-sm font-bold text-slate-100">Halo, Fadil Rahgib Bharis Fikri</p>
+                        <p class="text-xs text-slate-400 font-medium">Telco Product Management</p>
+                    </div>
+                    <div
+                        class="h-10 w-10 rounded-full bg-blue-500 border-2 border-slate-900 shadow-sm flex items-center justify-center cursor-pointer hover:bg-blue-400 transition">
+                        <span class="text-white font-bold text-sm">F</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- TAB SEGMENT BARU -->
+        <div class="mb-8 flex gap-2 border-b border-gray-200">
+            <button id="tab-telco" onclick="setSegment('telco')" class="px-6 py-3 font-extrabold text-blue-600 border-b-4 border-blue-600 transition-colors cursor-pointer text-sm tracking-wide">
+                SEGMENT: TELCO
+            </button>
+            <button id="tab-its" onclick="setSegment('its')" class="px-6 py-3 font-bold text-gray-400 hover:text-blue-500 border-b-4 border-transparent transition-colors cursor-pointer text-sm tracking-wide">
+                SEGMENT: ITS
+            </button>
+        </div>
+
+        <!-- HEADER KONTROL -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4 reveal-element">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900">Overview Dashboard</h1>
+                <p class="text-sm text-gray-500 mt-1">Pantau rata-rata pencapaian KPI logistik operasional</p>
+                <div id="labelRentangTanggal"
+                    class="mt-2 inline-block px-2.5 py-1 bg-white text-blue-700 text-xs font-bold rounded-md border border-blue-100 shadow-sm">
+                    Periode Aktif: 15 Juli - 21 Juli 2026</div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+                <button onclick="exportToCSV()"
+                    class="bg-white text-gray-700 font-bold border border-gray-300 rounded-lg px-4 py-2 text-sm hover:bg-gray-50 hover:-translate-y-0.5 hover:shadow-md transition flex items-center gap-2">
+                    <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                        </path>
+                    </svg>
+                    Export Data
+                </button>
+                <div class="flex items-center gap-2">
+                    <span class="text-sm font-medium text-gray-500">Filter Data:</span>
+                    <select id="pilihanPeriode" onchange="ubahDataPeriode()"
+                        class="bg-white text-gray-900 font-bold border border-gray-300 rounded-lg px-4 py-2 outline-none cursor-pointer shadow-sm hover:-translate-y-0.5 hover:shadow-md transition">
+                        <option value="mingguan">Mingguan</option>
+                        <option value="bulanan">Bulanan</option>
+                        <option value="tahunan">Tahunan</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- KOTAK SUMMARY -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
+            
+            <div class="telco-only reveal-element relative overflow-hidden bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex items-center gap-4 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg">
+                <div class="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-blue-600 to-blue-400"></div>
+                <div class="h-12 w-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg></div>
+                <div>
+                    <p class="text-xs font-semibold text-gray-500 mb-0.5">Rata-rata OTD</p>
+                    <div class="flex items-end gap-2">
+                        <h3 id="avgOTD" class="text-xl font-bold text-gray-900">0%</h3>
+                        <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-md mb-0.5">▲ 0.3%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="telco-only reveal-element relative overflow-hidden bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex items-center gap-4 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg">
+                <div class="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-emerald-600 to-emerald-400"></div>
+                <div class="h-12 w-12 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div>
+                <div>
+                    <p class="text-xs font-semibold text-gray-500 mb-0.5">Rata-rata POT</p>
+                    <div class="flex items-end gap-2">
+                        <h3 id="avgPOT" class="text-xl font-bold text-gray-900">0%</h3>
+                        <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-md mb-0.5">▲ 0.1%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="telco-only reveal-element relative overflow-hidden bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex items-center gap-4 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg">
+                <div class="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-purple-600 to-purple-400"></div>
+                <div class="h-12 w-12 rounded-xl bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div>
+                <div>
+                    <p class="text-xs font-semibold text-gray-500 mb-0.5" title="Persentase order yang melewati batas waktu pengiriman">Gagal SLA / Telat</p>
+                    <div class="flex items-end gap-2">
+                        <h3 id="avgOrderAge" class="text-xl font-bold text-gray-900">0%</h3>
+                        <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-md mb-0.5">▼ 0.2%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="telco-only reveal-element relative overflow-hidden bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex items-center gap-4 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg">
+                <div class="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-cyan-600 to-cyan-400"></div>
+                <div class="h-12 w-12 rounded-xl bg-cyan-50 border border-cyan-100 flex items-center justify-center text-cyan-600"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg></div>
+                <div>
+                    <p class="text-xs font-semibold text-gray-500 mb-0.5">Rata-rata Tracking</p>
+                    <div class="flex items-end gap-2">
+                        <h3 id="avgTracking" class="text-xl font-bold text-gray-900">0%</h3>
+                        <span class="text-[10px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded-md mb-0.5">▼ 0.5%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="telco-only reveal-element relative overflow-hidden bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex items-center gap-4 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg">
+                <div class="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-indigo-600 to-indigo-400"></div>
+                <div class="h-12 w-12 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg></div>
+                <div>
+                    <p class="text-xs font-semibold text-gray-500 mb-0.5">Rata-rata Pra Survey</p>
+                    <div class="flex items-end gap-2">
+                        <h3 id="avgPraSurvey" class="text-xl font-bold text-gray-900">0%</h3>
+                        <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-md mb-0.5">▲ 0.4%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="alertCard" onclick="bukaModalPerhatian()" class="telco-only reveal-element relative overflow-hidden bg-rose-50 rounded-xl shadow-sm border border-rose-200 p-5 flex items-center gap-4 cursor-pointer transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg" title="Klik untuk melihat rincian masalah">
+                <div class="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-rose-600 to-rose-400"></div>
+                <div class="h-12 w-12 rounded-xl bg-white border border-rose-100 shadow-sm flex items-center justify-center text-rose-600 flex-shrink-0"><svg id="alertIcon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg></div>
+                <div class="overflow-hidden">
+                    <p id="labelPerhatian" class="text-[11px] font-bold text-rose-700 uppercase mb-0.5 truncate">Perlu Perhatian</p>
+                    <h3 id="countAreaPerhatian" class="text-lg font-extrabold text-rose-600 leading-tight">0 Area</h3>
+                    <p class="text-[10px] text-rose-500 underline mt-1">Klik untuk bedah rincian</p>
+                </div>
+            </div>
+
+            <div class="reveal-element relative overflow-hidden bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex items-center gap-4 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg">
+                <div class="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-amber-500 to-amber-300"></div>
+                <div class="h-12 w-12 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg></div>
+                <div>
+                    <p class="text-xs font-semibold text-gray-500 mb-0.5">Rata-rata % Dismantle</p>
+                    <div class="flex items-end gap-2">
+                        <h3 id="avgDismantle" class="text-xl font-bold text-gray-900">0%</h3>
+                        <span class="text-[10px] font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded-md mb-0.5" title="Target belum ditetapkan untuk 2026">–</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="reveal-element relative overflow-hidden bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex items-center gap-4 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg">
+                <div class="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-orange-500 to-orange-300"></div>
+                <div class="h-12 w-12 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-orange-600"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg></div>
+                <div>
+                    <p class="text-xs font-semibold text-gray-500 mb-0.5">Rata-rata OTDD</p>
+                    <div class="flex items-end gap-2">
+                        <h3 id="avgOTDD" class="text-xl font-bold text-gray-900">0%</h3>
+                        <span class="text-[10px] font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded-md mb-0.5" title="Target belum ditetapkan untuk 2026">–</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="reveal-element relative overflow-hidden bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex items-center gap-4 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg">
+                <div class="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-yellow-500 to-yellow-300"></div>
+                <div class="h-12 w-12 rounded-xl bg-yellow-50 border border-yellow-100 flex items-center justify-center text-yellow-600"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"></path></svg></div>
+                <div>
+                    <p class="text-xs font-semibold text-gray-500 mb-0.5">Rata-rata OTSS</p>
+                    <div class="flex items-end gap-2">
+                        <h3 id="avgOTSS" class="text-xl font-bold text-gray-900">0%</h3>
+                        <span class="text-[10px] font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded-md mb-0.5" title="Target belum ditetapkan untuk 2026">–</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- GRAFIK INTERAKTIF -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <div class="reveal-element bg-white p-6 rounded-xl border border-gray-100 shadow-sm flex flex-col">
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <h2 class="text-base font-bold text-gray-800">Komparasi per Area</h2>
+                        <p class="text-[11px] text-gray-500 mt-0.5">*Sumbu Y dimulai dari 0% untuk skala visual yang
+                            akurat</p>
+                    </div>
+                    <select id="barMetricSelect" onchange="updateBarChart()" class="bg-gray-50 border border-gray-300 text-gray-700 text-xs rounded-lg block p-1.5 cursor-pointer outline-none hover:border-blue-400 transition">
+                        <option class="telco-only" value="otd">Metrik: OTD</option>
+                        <option class="telco-only" value="pot">Metrik: POT</option>
+                        <option class="telco-only" value="orderAge">Metrik: Gagal SLA</option>
+                        <option class="telco-only" value="tracking">Metrik: Tracking</option>
+                        <option class="telco-only" value="praSurvey">Metrik: Pra Survey</option>
+                        <option value="dismantle">Metrik: % Dismantle</option>
+                        <option value="otdd">Metrik: OTDD</option>
+                        <option value="otss">Metrik: OTSS</option>
+                    </select>
+                </div>
+                <div class="relative flex-grow min-h-[220px] mt-2"><canvas id="barChart"></canvas></div>
+            </div>
+
+            <div class="reveal-element bg-white p-6 rounded-xl border border-gray-100 shadow-sm flex flex-col">
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <h2 class="text-base font-bold text-gray-800">Tren Tahunan (2019 - 2026)</h2>
+                        <p class="text-[11px] text-gray-500 mt-0.5">*Berdasarkan rata-rata akumulasi periode terpilih
+                            per tahun</p>
+                    </div>
+                    <select id="lineMetricSelect" onchange="updateLineChart()" class="bg-gray-50 border border-gray-300 text-gray-700 text-xs rounded-lg block p-1.5 cursor-pointer outline-none hover:border-blue-400 transition">
+                        <option class="telco-only" value="otd">Metrik: OTD</option>
+                        <option class="telco-only" value="pot">Metrik: POT</option>
+                        <option class="telco-only" value="orderAge">Metrik: Gagal SLA</option>
+                        <option class="telco-only" value="tracking">Metrik: Tracking</option>
+                        <option class="telco-only" value="praSurvey">Metrik: Pra Survey</option>
+                        <option value="dismantle">Metrik: % Dismantle</option>
+                        <option value="otdd">Metrik: OTDD</option>
+                        <option value="otss">Metrik: OTSS</option>
+                    </select>
+                </div>
+                <div class="relative flex-grow min-h-[220px] mt-2"><canvas id="lineChart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- TABEL KPI -->
+        <div class="reveal-element bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden mb-6">
+            <div class="px-6 py-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+                <h2 class="text-base font-bold text-gray-800">Rincian Metrik per Area</h2>
+                <span class="text-[11px] text-gray-500 font-medium">* Klik pada angka metrik untuk bedah data
+                    operasional</span>
+            </div>
+
+            <!-- FILTER KOLOM -->
+            <div class="px-6 py-3 border-b border-gray-100 bg-white flex flex-wrap gap-4 items-center">
+                <span class="text-xs font-bold text-gray-700 uppercase flex items-center gap-1">
+                    <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>
+                    Tampilkan Kolom:
+                </span>
+                <label class="telco-only inline-flex items-center cursor-pointer hover:bg-gray-50 px-2 py-1 rounded transition"><input type="checkbox" id="chk-otd" checked class="form-checkbox h-4 w-4 text-blue-600 rounded border-gray-300 cursor-pointer" onchange="applyColumnFilters()"><span class="ml-2 text-xs font-semibold text-gray-700">OTD</span></label>
+                <label class="telco-only inline-flex items-center cursor-pointer hover:bg-gray-50 px-2 py-1 rounded transition"><input type="checkbox" id="chk-pot" checked class="form-checkbox h-4 w-4 text-emerald-600 rounded border-gray-300 cursor-pointer" onchange="applyColumnFilters()"><span class="ml-2 text-xs font-semibold text-gray-700">POT</span></label>
+                <label class="telco-only inline-flex items-center cursor-pointer hover:bg-gray-50 px-2 py-1 rounded transition"><input type="checkbox" id="chk-orderAge" checked class="form-checkbox h-4 w-4 text-purple-600 rounded border-gray-300 cursor-pointer" onchange="applyColumnFilters()"><span class="ml-2 text-xs font-semibold text-gray-700">Gagal SLA</span></label>
+                <label class="telco-only inline-flex items-center cursor-pointer hover:bg-gray-50 px-2 py-1 rounded transition"><input type="checkbox" id="chk-tracking" checked class="form-checkbox h-4 w-4 text-cyan-600 rounded border-gray-300 cursor-pointer" onchange="applyColumnFilters()"><span class="ml-2 text-xs font-semibold text-gray-700">Tracking</span></label>
+                <label class="telco-only inline-flex items-center cursor-pointer hover:bg-gray-50 px-2 py-1 rounded transition"><input type="checkbox" id="chk-praSurvey" checked class="form-checkbox h-4 w-4 text-indigo-600 rounded border-gray-300 cursor-pointer" onchange="applyColumnFilters()"><span class="ml-2 text-xs font-semibold text-gray-700">Pra Survey</span></label>
+                <label class="inline-flex items-center cursor-pointer hover:bg-gray-50 px-2 py-1 rounded transition"><input type="checkbox" id="chk-dismantle" checked class="form-checkbox h-4 w-4 text-amber-600 rounded border-gray-300 cursor-pointer" onchange="applyColumnFilters()"><span class="ml-2 text-xs font-semibold text-gray-700">% Dismantle</span></label>
+                <label class="inline-flex items-center cursor-pointer hover:bg-gray-50 px-2 py-1 rounded transition"><input type="checkbox" id="chk-otdd" checked class="form-checkbox h-4 w-4 text-orange-600 rounded border-gray-300 cursor-pointer" onchange="applyColumnFilters()"><span class="ml-2 text-xs font-semibold text-gray-700">OTDD</span></label>
+                <label class="inline-flex items-center cursor-pointer hover:bg-gray-50 px-2 py-1 rounded transition"><input type="checkbox" id="chk-otss" checked class="form-checkbox h-4 w-4 text-yellow-600 rounded border-gray-300 cursor-pointer" onchange="applyColumnFilters()"><span class="ml-2 text-xs font-semibold text-gray-700">OTSS</span></label>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm whitespace-nowrap">
+                    <thead class="bg-white text-gray-500 border-b border-gray-200">
+                        <tr>
+                            <th class="px-6 py-4 font-bold uppercase tracking-wider text-[11px]">Area</th>
+                            <th id="th-otd" class="telco-only px-6 py-4 font-bold uppercase tracking-wider text-[11px]">OTD <span class="text-blue-500 font-extrabold text-xs ml-1">▲</span> <span class="font-normal normal-case text-gray-400 block mt-0.5">(Target: ≥97.45%)</span></th>
+                            <th id="th-pot" class="telco-only px-6 py-4 font-bold uppercase tracking-wider text-[11px]">POT <span class="text-blue-500 font-extrabold text-xs ml-1">▲</span> <span class="font-normal normal-case text-gray-400 block mt-0.5">(Target: ≥96%)</span></th>
+                            <th id="th-orderAge" class="telco-only px-6 py-4 font-bold uppercase tracking-wider text-[11px] text-purple-700">% Gagal SLA <span class="text-purple-600 font-extrabold text-xs ml-1">▼</span> <span class="font-normal normal-case text-gray-400 block mt-0.5">(Target: ≤2%)</span></th>
+                            <th id="th-tracking" class="telco-only px-6 py-4 font-bold uppercase tracking-wider text-[11px]">Tracking <span class="text-blue-500 font-extrabold text-xs ml-1">▲</span> <span class="font-normal normal-case text-gray-400 block mt-0.5">(Target: ≥95%)</span></th>
+                            <th id="th-praSurvey" class="telco-only px-6 py-4 font-bold uppercase tracking-wider text-[11px]">Pra survey <span class="text-blue-500 font-extrabold text-xs ml-1">▲</span> <span class="font-normal normal-case text-gray-400 block mt-0.5">(Target: ≥95%)</span></th>
+                            
+                            <th id="th-dismantle" class="px-6 py-4 font-bold uppercase tracking-wider text-[11px] text-amber-700">% Dismantle <span class="font-normal normal-case text-gray-400 block mt-0.5">(Target: Belum Ditetapkan)</span></th>
+                            <th id="th-otdd" class="px-6 py-4 font-bold uppercase tracking-wider text-[11px] text-orange-700">OTDD <span class="font-normal normal-case text-gray-400 block mt-0.5">(Target: Belum Ditetapkan)</span></th>
+                            <th id="th-otss" class="px-6 py-4 font-bold uppercase tracking-wider text-[11px] text-yellow-700">OTSS <span class="font-normal normal-case text-gray-400 block mt-0.5">(Target: Belum Ditetapkan)</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="kpi-table-body" class="divide-y divide-gray-100 bg-white">
+                        <!-- JS akan mengisi ini -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TOMBOL RESET DUMMY -->
+        <div class="mt-8 text-center text-xs text-gray-400">
+            <button onclick="resetDataDummy()" class="hover:text-rose-500 underline transition cursor-pointer">
+                Reset Semua Data Koreksi Dummy (Local Storage)
+            </button>
+        </div>
+    </main>
+
+    <!-- KONTANER TOAST NOTIFICATION -->
+    <div id="toast-container" class="fixed top-5 right-5 z-[100] flex flex-col gap-3 pointer-events-none"></div>
+
+    <!-- MODAL 1: FORM KOREKSI DENGAN TABEL DRILL-DOWN -->
+    <div id="koreksiModal"
+        class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm hidden flex justify-center items-center z-50">
+        <div class="bg-white rounded-2xl border border-gray-200 p-0 w-full max-w-lg modal-enter shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-gray-50 px-6 py-4 border-b border-gray-100 flex justify-between items-center flex-shrink-0">
+                <h3 class="text-lg font-bold text-gray-900">Bedah Rincian Order</h3>
+                <button onclick="closeModal('koreksiModal')"
+                    class="text-gray-400 hover:text-gray-700 bg-gray-200 hover:bg-gray-300 rounded-full h-8 w-8 flex items-center justify-center transition">&times;</button>
+            </div>
+
+            <div class="p-6 overflow-y-auto">
+                <div class="bg-blue-50 border border-blue-100 p-4 rounded-xl mb-5 flex flex-col gap-3 shadow-inner">
+                    <div class="flex items-center gap-3 border-b border-blue-200/60 pb-3">
+                        <div class="h-10 w-10 rounded-full bg-white flex items-center justify-center flex-shrink-0 text-blue-600 shadow-sm font-extrabold text-lg"><span id="modalAreaLogo"></span></div>
+                        <div>
+                            <p class="text-xs text-blue-600 font-bold uppercase tracking-wide">Metrik: <span id="modalMetrik" class="text-gray-900 bg-white px-2 py-0.5 rounded shadow-sm"></span></p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-y-2 text-sm pt-1">
+                        <div class="text-gray-600 font-medium">Target Pengiriman:</div>
+                        <div class="font-bold text-gray-900 text-right"><span id="modalVolume"></span> Trx</div>
+                        <div class="text-gray-600 font-medium">Berhasil (<span id="modalPersenBerhasil"></span>):</div>
+                        <div class="font-bold text-emerald-600 text-right"><span id="modalBerhasil"></span> Trx</div>
+                        <div class="text-rose-600 font-bold mt-2 pt-2 border-t border-blue-200/60">Gagal / Gap (<span id="modalPersenGagal"></span>):</div>
+                        <div class="font-bold text-rose-600 text-right mt-2 pt-2 border-t border-blue-200/60"><span id="modalGagal"></span> Trx 🚨</div>
+                    </div>
+                </div>
+
+                <!-- TAMPILAN 1: DAFTAR ORDER -->
+                <div id="modalListContainer">
+                    <div class="flex flex-col mb-3 gap-2">
+                        <h4 class="text-xs font-bold text-gray-700 uppercase">Daftar Order Individual</h4>
+                        <div class="flex flex-wrap gap-2 w-full">
+                            <input type="text" id="searchOrderId" oninput="onFilterChange()" placeholder="Cari ID Order..." class="w-full bg-white text-xs border border-gray-300 text-gray-700 rounded-md p-1.5 outline-none shadow-sm hover:border-blue-400 focus:border-blue-500 transition" autocomplete="off">
+                            <div class="flex gap-2 w-full">
+                                <select id="filterStatusOrder" onchange="onFilterChange()" class="flex-1 w-1/2 bg-white text-xs border border-gray-300 text-gray-700 rounded-md p-1.5 cursor-pointer outline-none shadow-sm hover:border-blue-400 transition truncate">
+                                    <option value="all">Semua Order</option>
+                                    <option value="failed_uncorrected">Gagal (Belum Dikoreksi)</option>
+                                    <option value="failed_corrected">Gagal (Koreksi Diajukan)</option>
+                                    <option value="success">Berhasil</option>
+                                </select>
+                                <select id="sortOrder" onchange="onFilterChange()" class="flex-1 w-1/2 bg-white text-xs border border-gray-300 text-gray-700 rounded-md p-1.5 cursor-pointer outline-none shadow-sm hover:border-blue-400 transition truncate">
+                                    <option value="fail_first">Urutkan: Gagal Dulu</option>
+                                    <option value="success_first">Urutkan: Berhasil Dulu</option>
+                                    <option value="id_asc">Urutkan: ID Order (A-Z)</option>
+                                    <option value="date_desc">Urutkan: Tanggal Rencana (Terbaru)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="border border-gray-200 rounded-xl overflow-hidden shadow-sm flex flex-col">
+                        <div class="max-h-56 overflow-y-auto bg-white flex-grow">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-gray-50 text-gray-500 sticky top-0 shadow-sm z-20">
+                                    <tr>
+                                        <th class="px-4 py-2 font-semibold">ID Order</th>
+                                        <th class="px-4 py-2 font-semibold">Status</th>
+                                        <th class="px-4 py-2 font-semibold text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100" id="tabelDrillDown"></tbody>
+                            </table>
+                        </div>
+                        <!-- KONTROL PAGINASI -->
+                        <div id="paginationControls" class="bg-gray-50 border-t border-gray-200"></div>
+                    </div>
+                </div>
+
+                <!-- TAMPILAN 2: DETAIL ORDER -->
+                <div id="modalDetailContainer" class="hidden">
+                    <button type="button" onclick="backToList()" class="text-xs text-blue-600 hover:text-blue-800 font-bold mb-3 flex items-center gap-1 transition">
+                        ← Kembali ke Daftar Order
+                    </button>
+                    
+                    <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 mb-4 shadow-sm">
+                        <p class="text-[11px] text-gray-500 uppercase font-bold mb-1 tracking-wider">Detail Operasional</p>
+                        <h4 id="detailOrderId" class="text-lg font-extrabold text-blue-600 mb-3 font-mono">ORD-XXX</h4>
+                        <div class="grid grid-cols-2 gap-y-3 gap-x-2 text-xs">
+                            <div class="text-gray-500 font-medium">Status Saat Ini:</div>
+                            <div id="detailOrderStatus" class="font-bold">...</div>
+                            <div class="text-gray-500 font-medium">Tanggal Rencana:</div>
+                            <div id="detailPlannedDate" class="font-bold text-gray-900">...</div>
+                            <div class="text-gray-500 font-medium">Tanggal Aktual:</div>
+                            <div id="detailActualDate" class="font-bold text-gray-900">...</div>
+                        </div>
+                    </div>
+
+                    <div id="koreksiFormContainer" class="hidden border-t border-gray-100 pt-4 mt-2">
+                        <form onsubmit="submitKoreksi(event)">
+                            <div class="mb-4">
+                                <label class="block text-xs font-bold text-gray-700 mb-1.5 uppercase">Alasan / Evaluasi Kegagalan <span class="text-rose-500">*</span></label>
+                                <textarea id="koreksiReason" required class="w-full bg-white border border-gray-300 rounded-xl p-3 text-sm text-gray-900 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200" rows="3" placeholder="Jelaskan alasan kegagalan order ini secara spesifik..."></textarea>
+                            </div>
+                            <div class="mb-5">
+                                <label class="block text-xs font-bold text-gray-700 mb-1.5 uppercase">Lampirkan Bukti (Opsional)</label>
+                                <input type="file" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-gray-300 rounded-xl p-1.5 cursor-pointer transition">
+                            </div>
+                            <div class="flex justify-end gap-3">
+                                <button type="button" onclick="backToList()" class="px-4 py-2 rounded-xl bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 text-sm font-semibold transition">Batal</button>
+                                <button type="submit" id="btnSubmitKoreksi" class="px-5 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-200 text-sm font-bold transition">Ajukan Koreksi</button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div id="koreksiSubmittedContainer" class="hidden bg-amber-50 border border-amber-200 p-4 rounded-xl mt-4 shadow-sm">
+                        <div class="flex items-center gap-2 mb-2">
+                            <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            <p class="text-sm font-bold text-amber-800">Koreksi Telah Diajukan</p>
+                        </div>
+                        <p class="text-xs text-amber-900 font-medium mb-1">Alasan Evaluasi:</p>
+                        <p id="koreksiSubmittedReason" class="text-sm text-amber-800 italic bg-amber-100/50 p-2 rounded border border-amber-100"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: DETAIL AREA PERHATIAN -->
+    <div id="perhatianModal"
+        class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm hidden flex justify-center items-center z-50">
+        <div class="bg-white rounded-2xl border border-gray-200 p-0 w-full max-w-lg modal-enter shadow-2xl overflow-hidden">
+            <div class="bg-rose-50 px-6 py-4 border-b border-rose-100 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <svg class="w-6 h-6 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
+                        </path>
+                    </svg>
+                    <h3 class="text-lg font-bold text-rose-900">Rincian Area di Bawah Target</h3>
+                </div>
+                <button onclick="closeModal('perhatianModal')"
+                    class="text-rose-400 hover:text-rose-700 bg-rose-100 hover:bg-rose-200 rounded-full h-8 w-8 flex items-center justify-center transition">&times;</button>
+            </div>
+            <div class="p-6 bg-white">
+                <p class="text-sm text-gray-500 mb-4">Berikut adalah area yang gagal memenuhi batas target beserta
+                    rincian metriknya pada periode ini:</p>
+                <ul id="listAreaPerhatian" class="space-y-3 max-h-[300px] overflow-y-auto pr-2"></ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        function animateCountUp(element, targetValue, duration = 800) {
+            if (!element) return;
+            
+            let startValue = parseFloat(element.innerText.replace('%', ''));
+            if (isNaN(startValue)) startValue = 0;
+            
+            const startTime = performance.now();
+            
+            function update(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                const easeProgress = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+                
+                const currentValue = startValue + (targetValue - startValue) * easeProgress;
+                element.innerText = currentValue.toFixed(1) + '%';
+                
+                if (progress < 1) {
+                    requestAnimationFrame(update);
+                } else {
+                    element.innerText = targetValue.toFixed(1) + '%';
+                }
+            }
+            requestAnimationFrame(update);
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'bg-slate-800 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 transform transition-all duration-300 ease-out translate-x-full opacity-0 border border-slate-700';
+            toast.innerHTML = `
+                <div class="h-6 w-6 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 flex-shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                </div>
+                <p class="text-[13px] font-medium pr-2 shadow-sm font-sans">${message}</p>
+            `;
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-x-full', 'opacity-0');
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add('translate-x-full', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        const dataMingguan = [
+    { area: "A", volume: 1200, otd: 99, pot: 98, orderAge: 0, tracking: 99, praSurvey: 98, dismantle: 88, otdd: 85, otss: 91 },
+    { area: "B", volume: 950, otd: 97, pot: 98, orderAge: 1, tracking: 97, praSurvey: 97, dismantle: 85, otdd: 82, otss: 88 },
+    { area: "C", volume: 1500, otd: 99, pot: 97, orderAge: 1, tracking: 98, praSurvey: 99, dismantle: 92, otdd: 90, otss: 94 },
+    { area: "D", volume: 800, otd: 98, pot: 99, orderAge: 0, tracking: 99, praSurvey: 95, dismantle: 89, otdd: 88, otss: 90 },
+    { area: "E", volume: 1100, otd: 99, pot: 98, orderAge: 0, tracking: 99, praSurvey: 98, dismantle: 95, otdd: 94, otss: 96 },
+    { area: "F", volume: 1350, otd: 96, pot: 95, orderAge: 2, tracking: 96, praSurvey: 94, dismantle: 82, otdd: 80, otss: 85 },
+    { area: "G", volume: 1420, otd: 98, pot: 99, orderAge: 0, tracking: 98, praSurvey: 97, dismantle: 91, otdd: 89, otss: 93 },
+    { area: "H", volume: 890, otd: 95, pot: 94, orderAge: 3, tracking: 95, praSurvey: 92, dismantle: 79, otdd: 76, otss: 81 },
+    { area: "I", volume: 1750, otd: 99, pot: 99, orderAge: 0, tracking: 99, praSurvey: 99, dismantle: 96, otdd: 95, otss: 97 },
+    { area: "J", volume: 920, otd: 97, pot: 96, orderAge: 1, tracking: 96, praSurvey: 96, dismantle: 84, otdd: 81, otss: 86 },
+    { area: "K", volume: 1150, otd: 98, pot: 97, orderAge: 1, tracking: 98, praSurvey: 98, dismantle: 90, otdd: 87, otss: 92 },
+    { area: "L", volume: 1050, otd: 94, pot: 95, orderAge: 2, tracking: 94, praSurvey: 93, dismantle: 81, otdd: 79, otss: 83 }
+        ];
+    
+
+        const dataBulanan = [
+            { area: "A", volume: 4800, otd: 98, pot: 95, orderAge: 1, tracking: 96, praSurvey: 96, dismantle: 87, otdd: 86, otss: 88 },
+            { area: "B", volume: 3900, otd: 90, pot: 97, orderAge: 3, tracking: 94, praSurvey: 92, dismantle: 83, otdd: 80, otss: 86 },
+            { area: "C", volume: 6000, otd: 97, pot: 96, orderAge: 2, tracking: 95, praSurvey: 97, dismantle: 90, otdd: 88, otss: 92 },
+            { area: "D", volume: 3200, otd: 95, pot: 96, orderAge: 1, tracking: 96, praSurvey: 95, dismantle: 88, otdd: 86, otss: 90 },
+            { area: "E", volume: 4500, otd: 99, pot: 98, orderAge: 0, tracking: 98, praSurvey: 96, dismantle: 94, otdd: 92, otss: 96 },
+            { area: "F", volume: 5400, otd: 93, pot: 92, orderAge: 3, tracking: 93, praSurvey: 91, dismantle: 80, otdd: 78, otss: 83 },
+            { area: "G", volume: 5680, otd: 97, pot: 98, orderAge: 1, tracking: 97, praSurvey: 96, dismantle: 89, otdd: 87, otss: 91 },
+            { area: "H", volume: 3560, otd: 91, pot: 90, orderAge: 4, tracking: 92, praSurvey: 89, dismantle: 76, otdd: 74, otss: 79 },
+            { area: "I", volume: 7000, otd: 98, pot: 98, orderAge: 1, tracking: 98, praSurvey: 98, dismantle: 94, otdd: 93, otss: 95 },
+            { area: "J", volume: 3680, otd: 95, pot: 94, orderAge: 2, tracking: 94, praSurvey: 93, dismantle: 82, otdd: 79, otss: 84 },
+            { area: "K", volume: 4600, otd: 96, pot: 95, orderAge: 2, tracking: 96, praSurvey: 96, dismantle: 88, otdd: 85, otss: 90 },
+            { area: "L", volume: 4200, otd: 90, pot: 92, orderAge: 3, tracking: 91, praSurvey: 90, dismantle: 79, otdd: 77, otss: 81 }
+        ];
+
+        const dataTahunan = [
+            { area: "A", volume: 57000, otd: 95, pot: 97, orderAge: 2, tracking: 93, praSurvey: 94, dismantle: 85, otdd: 84, otss: 86 },
+            { area: "B", volume: 46000, otd: 98, pot: 98, orderAge: 0, tracking: 98, praSurvey: 98, dismantle: 82, otdd: 80, otss: 84 },
+            { area: "C", volume: 72000, otd: 94, pot: 94, orderAge: 4, tracking: 92, praSurvey: 91, dismantle: 88, otdd: 86, otss: 90 },
+            { area: "D", volume: 38000, otd: 99, pot: 99, orderAge: 1, tracking: 99, praSurvey: 99, dismantle: 87, otdd: 85, otss: 89 },
+            { area: "E", volume: 54000, otd: 96, pot: 95, orderAge: 2, tracking: 95, praSurvey: 95, dismantle: 92, otdd: 90, otss: 94 },
+{ area: "F", volume: 65000, otd: 90, pot: 91, orderAge: 5, tracking: 90, praSurvey: 88, dismantle: 78, otdd: 76, otss: 80 },
+{ area: "G", volume: 68000, otd: 96, pot: 97, orderAge: 1, tracking: 96, praSurvey: 95, dismantle: 87, otdd: 85, otss: 89 },
+{ area: "H", volume: 43000, otd: 89, pot: 88, orderAge: 6, tracking: 89, praSurvey: 86, dismantle: 74, otdd: 72, otss: 77 },
+{ area: "I", volume: 84000, otd: 97, pot: 97, orderAge: 2, tracking: 97, praSurvey: 97, dismantle: 92, otdd: 91, otss: 93 },
+{ area: "J", volume: 44000, otd: 93, pot: 92, orderAge: 3, tracking: 93, praSurvey: 91, dismantle: 80, otdd: 77, otss: 82 },
+{ area: "K", volume: 55000, otd: 95, pot: 94, orderAge: 2, tracking: 95, praSurvey: 94, dismantle: 86, otdd: 83, otss: 88 },
+{ area: "L", volume: 50000, otd: 88, pot: 90, orderAge: 4, tracking: 89, praSurvey: 88, dismantle: 77, otdd: 75, otss: 79 }
+        ];
+
+        const historicalData = {
+            otd: [91.5, 92.8, 93.4, 95.1, 96.2, 97.0, 97.6, 98.2],
+            pot: [90.0, 91.5, 92.2, 93.8, 95.5, 96.1, 96.8, 97.8],
+            orderAge: [4.5, 4.0, 3.8, 3.2, 2.5, 1.8, 1.2, 0.4],
+            tracking: [85.0, 88.5, 90.1, 92.0, 94.5, 96.0, 98.2, 99.0],
+            praSurvey: [88.0, 89.5, 91.0, 92.5, 94.0, 95.5, 97.0, 98.5],
+            dismantle: [75.0, 78.5, 80.2, 82.5, 85.0, 86.5, 88.0, 90.0],
+            otdd: [72.0, 75.0, 78.0, 80.0, 82.5, 84.0, 86.5, 88.0],
+            otss: [78.0, 80.0, 82.5, 85.0, 87.5, 89.0, 90.5, 92.0]
+        };
+
+        const chartConfig = {
+            otd: { label: 'OTD (%)', color: '#3b82f6', bgColor: 'rgba(59, 130, 246, 0.1)', min: 0, max: 100 },
+            pot: { label: 'POT (%)', color: '#10b981', bgColor: 'rgba(16, 185, 129, 0.1)', min: 0, max: 100 },
+            orderAge: { label: '% Gagal SLA', color: '#a855f7', bgColor: 'rgba(168, 85, 247, 0.1)', min: 0, max: 10 },
+            tracking: { label: 'Tracking (%)', color: '#06b6d4', bgColor: 'rgba(6, 182, 212, 0.1)', min: 0, max: 100 },
+            praSurvey: { label: 'Pra Survey (%)', color: '#6366f1', bgColor: 'rgba(99, 102, 241, 0.1)', min: 0, max: 100 },
+            dismantle: { label: '% Dismantle', color: '#f59e0b', bgColor: 'rgba(245, 158, 11, 0.1)', min: 0, max: 100 },
+            otdd: { label: 'OTDD (%)', color: '#f97316', bgColor: 'rgba(249, 115, 22, 0.1)', min: 0, max: 100 },
+            otss: { label: 'OTSS (%)', color: '#eab308', bgColor: 'rgba(234, 179, 8, 0.1)', min: 0, max: 100 }
+        };
+
+        let currentDataTabel = dataMingguan;
+        let currentPeriodStr = "mingguan"; 
+        let currentSegment = "telco"; 
+        let barChartInstance = null;
+        let lineChartInstance = null;
+        let dataPerhatianSaatIni = [];
+        
+        let currentDrillDownOrders = [];
+        let currentSelectedOrder = null;
+        
+        let currentPage = 1;
+        const itemsPerPage = 20;
+        let totalSuccessActual = 0; 
+
+        Chart.defaults.color = '#64748b';
+        Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+
+        const getCustomTooltipConfig = (activeColor) => ({
+            backgroundColor: 'rgba(15, 23, 42, 0.95)',
+            titleFont: { family: "'Plus Jakarta Sans', sans-serif", size: 13, weight: 'bold' },
+            bodyFont: { family: "'Plus Jakarta Sans', sans-serif", size: 12 },
+            padding: 12,
+            cornerRadius: 8,
+            boxPadding: 4,
+            callbacks: {
+                labelColor: function(context) {
+                    return {
+                        borderColor: activeColor,
+                        backgroundColor: activeColor,
+                        borderWidth: 2,
+                    };
+                }
+            }
+        });
+
+        function setSegment(seg) {
+            currentSegment = seg;
+            const tabTelco = document.getElementById('tab-telco');
+            const tabIts = document.getElementById('tab-its');
+            const bodyEl = document.getElementById('app-body');
+            
+            if (seg === 'telco') {
+                tabTelco.className = "px-6 py-3 font-extrabold text-blue-600 border-b-4 border-blue-600 transition-colors cursor-pointer text-sm tracking-wide";
+                tabIts.className = "px-6 py-3 font-bold text-gray-400 hover:text-blue-500 border-b-4 border-transparent transition-colors cursor-pointer text-sm tracking-wide";
+                bodyEl.classList.remove('bg-amber-50/40');
+                bodyEl.classList.add('bg-blue-50/40');
+            } else {
+                tabIts.className = "px-6 py-3 font-extrabold text-blue-600 border-b-4 border-blue-600 transition-colors cursor-pointer text-sm tracking-wide";
+                tabTelco.className = "px-6 py-3 font-bold text-gray-400 hover:text-blue-500 border-b-4 border-transparent transition-colors cursor-pointer text-sm tracking-wide";
+                bodyEl.classList.remove('bg-blue-50/40');
+                bodyEl.classList.add('bg-amber-50/40');
+            }
+            
+            document.querySelectorAll('.telco-only').forEach(el => {
+                if(seg === 'its') el.classList.add('hidden');
+                else el.classList.remove('hidden');
+            });
+            
+            const barSel = document.getElementById('barMetricSelect');
+            if (seg === 'its' && ['otd', 'pot', 'orderAge', 'tracking', 'praSurvey'].includes(barSel.value)) {
+                barSel.value = 'dismantle';
+            }
+            const lineSel = document.getElementById('lineMetricSelect');
+            if (seg === 'its' && ['otd', 'pot', 'orderAge', 'tracking', 'praSurvey'].includes(lineSel.value)) {
+                lineSel.value = 'dismantle';
+            }
+            
+            renderTabel(currentDataTabel);
+            updateBarChart();
+            updateLineChart();
+        }
+
+        function updateBarChart() {
+            const metric = document.getElementById('barMetricSelect').value;
+            const config = chartConfig[metric];
+            const labelsArea = currentDataTabel.map(row => "Area " + row.area);
+            const dataValues = currentDataTabel.map(row => row[metric]);
+
+            if (barChartInstance !== null) barChartInstance.destroy();
+            const ctxBar = document.getElementById('barChart').getContext('2d');
+            barChartInstance = new Chart(ctxBar, { 
+                type: 'bar', 
+                data: { labels: labelsArea, datasets: [{ label: config.label, data: dataValues, backgroundColor: config.color, borderRadius: 4, barPercentage: 0.6 }] }, 
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false, 
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: getCustomTooltipConfig(config.color)
+                    }, 
+                    scales: { y: { beginAtZero: true, min: config.min, max: config.max } } 
+                } 
+            });
+        }
+
+        function updateLineChart() {
+            const metric = document.getElementById('lineMetricSelect').value;
+            const config = chartConfig[metric];
+            if (lineChartInstance !== null) lineChartInstance.destroy();
+            const ctxLine = document.getElementById('lineChart').getContext('2d');
+            lineChartInstance = new Chart(ctxLine, { 
+                type: 'line', 
+                data: { labels: ['2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026'], datasets: [{ label: 'Tren ' + config.label, data: historicalData[metric], borderColor: config.color, backgroundColor: config.bgColor, borderWidth: 3, pointRadius: 5, pointBackgroundColor: '#ffffff', pointBorderColor: config.color, fill: true, tension: 0.3 }] }, 
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false, 
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: getCustomTooltipConfig(config.color)
+                    }, 
+                    scales: { y: { beginAtZero: true, min: config.min, max: config.max } } 
+                } 
+            });
+        }
+
+        function ubahDataPeriode() {
+            const pilihan = document.getElementById("pilihanPeriode").value;
+            const labelTanggal = document.getElementById("labelRentangTanggal");
+            currentPeriodStr = pilihan;
+
+            if (pilihan === "mingguan") {
+                currentDataTabel = dataMingguan;
+                labelTanggal.innerText = "Periode Aktif: 15 Juli - 21 Juli 2026";
+            } else if (pilihan === "bulanan") {
+                currentDataTabel = dataBulanan;
+                labelTanggal.innerText = "Periode Aktif: 1 Juli - 31 Juli 2026";
+            } else if (pilihan === "tahunan") {
+                currentDataTabel = dataTahunan;
+                labelTanggal.innerText = "Periode Aktif: Tahun Berjalan (YTD) 2026";
+            }
+
+            renderTabel(currentDataTabel);
+            updateBarChart();
+        }
+
+        function createBadge(metrik, nilai) {
+            if (['dismantle', 'otdd', 'otss'].includes(metrik)) {
+                let color = metrik === 'dismantle' ? 'amber' : (metrik === 'otdd' ? 'orange' : 'yellow');
+                return `<div class="inline-flex flex-col items-start cursor-pointer hover:scale-105 hover:shadow-md transform transition rounded-xl p-0.5">
+                            <span class="px-3 py-1 rounded-full text-xs font-bold border border-${color}-200 bg-${color}-50 text-${color}-700 shadow-sm">${nilai}%</span>
+                            <span class="text-[10px] font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded-md mt-1 leading-none whitespace-nowrap">–</span>
+                        </div>`;
+            }
+
+            let isHijau = false;
+            if (metrik === 'otd') isHijau = nilai >= 97.45;
+            else if (metrik === 'pot') isHijau = nilai >= 96;
+            else if (metrik === 'orderAge') isHijau = nilai <= 2;
+            else if (metrik === 'tracking') isHijau = nilai >= 95;
+            else if (metrik === 'praSurvey') isHijau = nilai >= 95;
+            const bgClass = isHijau ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700 shadow-sm';
+            return `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border border-white/50 ${bgClass} cursor-pointer hover:scale-110 hover:shadow-md transform transition">${nilai}%</span>`;
+        }
+
+        function updateSummaryDanPeringatan(dataPilihan) {
+            let totalOTD = 0, totalPOT = 0, totalOrderAge = 0, totalTracking = 0, totalPraSurvey = 0;
+            let totalDismantle = 0, totalOTDD = 0, totalOTSS = 0;
+            dataPerhatianSaatIni = [];
+            
+            dataPilihan.forEach(row => {
+                totalOTD += row.otd; totalPOT += row.pot; totalOrderAge += row.orderAge; totalTracking += row.tracking; totalPraSurvey += row.praSurvey;
+                totalDismantle += row.dismantle; totalOTDD += row.otdd; totalOTSS += row.otss;
+                
+                let daftarMasalah = [];
+                if (currentSegment === 'telco') {
+                    if (row.otd < 97.45) daftarMasalah.push(`OTD (${row.otd}%)`);
+                    if (row.pot < 96) daftarMasalah.push(`POT (${row.pot}%)`);
+                    if (row.orderAge > 2) daftarMasalah.push(`Gagal SLA (${row.orderAge}%)`);
+                    if (row.tracking < 95) daftarMasalah.push(`Tracking (${row.tracking}%)`);
+                    if (row.praSurvey < 95) daftarMasalah.push(`Pra Survey (${row.praSurvey}%)`);
+                }
+                
+                if (daftarMasalah.length > 0) dataPerhatianSaatIni.push({ area: row.area, masalah: daftarMasalah });
+            });
+            
+            animateCountUp(document.getElementById('avgOTD'), totalOTD / dataPilihan.length);
+            animateCountUp(document.getElementById('avgPOT'), totalPOT / dataPilihan.length);
+            animateCountUp(document.getElementById('avgOrderAge'), totalOrderAge / dataPilihan.length);
+            animateCountUp(document.getElementById('avgTracking'), totalTracking / dataPilihan.length);
+            animateCountUp(document.getElementById('avgPraSurvey'), totalPraSurvey / dataPilihan.length);
+            
+            animateCountUp(document.getElementById('avgDismantle'), totalDismantle / dataPilihan.length);
+            animateCountUp(document.getElementById('avgOTDD'), totalOTDD / dataPilihan.length);
+            animateCountUp(document.getElementById('avgOTSS'), totalOTSS / dataPilihan.length);
+
+            const alertCard = document.getElementById('alertCard');
+            const alertCount = document.getElementById('countAreaPerhatian');
+            const labelPerhatian = document.getElementById('labelPerhatian');
+
+            if (dataPerhatianSaatIni.length === 0) {
+                alertCard.className = "telco-only reveal-element relative overflow-hidden bg-emerald-50 rounded-xl shadow-sm border border-emerald-200 p-5 flex items-center gap-4 cursor-pointer active transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg";
+                if(currentSegment === 'its') alertCard.classList.add('hidden');
+
+                alertCount.className = "text-lg font-extrabold text-emerald-600 leading-tight";
+                alertCount.innerText = "Aman!";
+                document.getElementById('alertIcon').className = "w-6 h-6 text-emerald-600";
+                labelPerhatian.className = "text-[11px] font-bold text-emerald-700 uppercase mb-0.5";
+                labelPerhatian.innerText = "Status Target";
+                alertCard.querySelector('p.underline').className = "text-[10px] text-emerald-500 underline mt-1";
+                alertCard.querySelector('p.underline').innerText = "Semua area capai target!";
+            } else {
+                alertCard.className = "telco-only reveal-element relative overflow-hidden bg-rose-50 rounded-xl shadow-sm border border-rose-200 p-5 flex items-center gap-4 cursor-pointer active transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg";
+                if(currentSegment === 'its') alertCard.classList.add('hidden');
+
+                alertCount.className = "text-lg font-extrabold text-rose-600 leading-tight";
+                const namaAreas = dataPerhatianSaatIni.map(item => item.area).join(", ");
+                labelPerhatian.className = "text-[11px] font-bold text-rose-700 uppercase mb-0.5 truncate";
+                labelPerhatian.innerText = "Cek Area: " + namaAreas;
+                alertCount.innerText = dataPerhatianSaatIni.length + " Area";
+                document.getElementById('alertIcon').className = "w-6 h-6 text-rose-600";
+                alertCard.querySelector('p.underline').className = "text-[10px] text-rose-500 underline mt-1";
+                alertCard.querySelector('p.underline').innerText = "Klik untuk bedah rincian";
+            }
+        }
+
+        function applyColumnFilters() {
+            const columnsTelco = ['otd', 'pot', 'orderAge', 'tracking', 'praSurvey'];
+            const columnsDismantle = ['dismantle', 'otdd', 'otss'];
+            const allColumns = [...columnsTelco, ...columnsDismantle];
+            
+            allColumns.forEach(col => {
+                const checkbox = document.getElementById('chk-' + col);
+                const th = document.getElementById('th-' + col);
+                const tds = document.querySelectorAll('.td-' + col);
+                
+                if (currentSegment === 'its' && columnsTelco.includes(col)) {
+                    if (checkbox) checkbox.parentElement.style.display = 'none';
+                    if (th) th.style.display = 'none';
+                    tds.forEach(td => td.style.display = 'none');
+                } else {
+                    if (checkbox) checkbox.parentElement.style.display = 'inline-flex';
+                    const isChecked = checkbox ? checkbox.checked : true;
+                    if (isChecked) {
+                        if (th) th.style.display = '';
+                        tds.forEach(td => td.style.display = '');
+                    } else {
+                        if (th) th.style.display = 'none';
+                        tds.forEach(td => td.style.display = 'none');
+                    }
+                }
+            });
+        }
+
+        function renderTabel(dataPilihan) {
+            updateSummaryDanPeringatan(dataPilihan);
+            const tbody = document.getElementById("kpi-table-body");
+            tbody.innerHTML = "";
+            dataPilihan.forEach(row => {
+                const tr = document.createElement("tr");
+                tr.className = "hover:bg-blue-50/50 transition-colors border-b border-gray-50";
+                
+                let html = `<td class="px-6 py-5 font-extrabold text-gray-900 flex items-center gap-3"><div class="h-8 w-8 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-600 text-xs shadow-sm">Area</div>${row.area}</td>`;
+                
+                html += `<td class="px-6 py-5 td-otd telco-only" onclick="openModalKoreksi('${row.area}', 'OTD', ${row.otd}, ${row.volume})">${createBadge('otd', row.otd)}</td>`;
+                html += `<td class="px-6 py-5 td-pot telco-only" onclick="openModalKoreksi('${row.area}', 'POT', ${row.pot}, ${row.volume})">${createBadge('pot', row.pot)}</td>`;
+                html += `<td class="px-6 py-5 td-orderAge telco-only" onclick="openModalKoreksi('${row.area}', 'Gagal SLA', ${row.orderAge}, ${row.volume})">${createBadge('orderAge', row.orderAge)}</td>`;
+                html += `<td class="px-6 py-5 td-tracking telco-only" onclick="openModalKoreksi('${row.area}', 'Tracking', ${row.tracking}, ${row.volume})">${createBadge('tracking', row.tracking)}</td>`;
+                html += `<td class="px-6 py-5 td-praSurvey telco-only" onclick="openModalKoreksi('${row.area}', 'Pra Survey', ${row.praSurvey}, ${row.volume})">${createBadge('praSurvey', row.praSurvey)}</td>`;
+                
+                html += `<td class="px-6 py-5 td-dismantle" onclick="openModalKoreksi('${row.area}', '% Dismantle', ${row.dismantle}, ${row.volume})">${createBadge('dismantle', row.dismantle)}</td>`;
+                html += `<td class="px-6 py-5 td-otdd" onclick="openModalKoreksi('${row.area}', 'OTDD', ${row.otdd}, ${row.volume})">${createBadge('otdd', row.otdd)}</td>`;
+                html += `<td class="px-6 py-5 td-otss" onclick="openModalKoreksi('${row.area}', 'OTSS', ${row.otss}, ${row.volume})">${createBadge('otss', row.otss)}</td>`;
+                
+                tr.innerHTML = html;
+                tbody.appendChild(tr);
+            });
+            applyColumnFilters();
+        }
+        
+        function generateOrderData(periode, area, metrikLabel, volume, persen) {
+            let persenGagal, persenBerhasil;
+            if (metrikLabel === 'Gagal SLA') {
+                persenGagal = persen;
+                persenBerhasil = 100 - persen;
+            } else {
+                persenGagal = 100 - persen;
+                persenBerhasil = persen;
+            }
+
+            let volumeGagal = Math.round((persenGagal / 100) * volume);
+            let volumeBerhasil = volume - volumeGagal;
+            
+            totalSuccessActual = volumeBerhasil;
+
+            const orders = [];
+            const corrections = JSON.parse(localStorage.getItem('kpi_corrections') || '{}');
+            const cleanMetricCode = metrikLabel.replace(/[% \s]/g, '').toUpperCase();
+            const prefixId = `ORD-${periode.substring(0,3).toUpperCase()}-${area}-${cleanMetricCode}`;
+
+            for(let i=1; i<=volumeGagal; i++) {
+                let id = `${prefixId}-F-${i}`;
+                let corrected = corrections[id];
+                orders.push({
+                    id: id,
+                    status: 'failed',
+                    planned_date: '2026-07-20',
+                    actual_date: null,
+                    correction: {
+                        submitted: !!corrected,
+                        reason: corrected ? corrected.reason : null
+                    }
+                });
+            }
+
+            let jumlahSampelBerhasil = Math.min(10, volumeBerhasil);
+            for(let i=1; i<=jumlahSampelBerhasil; i++) {
+                let id = `${prefixId}-S-${i}`;
+                orders.push({
+                    id: id,
+                    status: 'success',
+                    planned_date: '2026-07-20',
+                    actual_date: '2026-07-20',
+                    correction: { submitted: false, reason: null }
+                });
+            }
+
+            return orders;
+        }
+
+        function openModalKoreksi(area, metrik, nilaiPersen, volume) {
+            document.getElementById('modalAreaLogo').innerText = area;
+            document.getElementById('modalMetrik').innerText = metrik;
+
+            let berhasil, gagal;
+            let formatPersenBerhasil, formatPersenGagal;
+
+            if (metrik === 'Gagal SLA') {
+                gagal = Math.round((nilaiPersen / 100) * volume);
+                berhasil = volume - gagal;
+                formatPersenBerhasil = (100 - nilaiPersen).toFixed(1) + '%';
+                formatPersenGagal = nilaiPersen + '%';
+            } else {
+                berhasil = Math.round((nilaiPersen / 100) * volume);
+                gagal = volume - berhasil;
+                formatPersenBerhasil = nilaiPersen + '%';
+                formatPersenGagal = (100 - nilaiPersen).toFixed(1) + '%';
+            }
+
+            document.getElementById('modalVolume').innerText = volume.toLocaleString('id-ID');
+            document.getElementById('modalPersenBerhasil').innerText = formatPersenBerhasil;
+            document.getElementById('modalBerhasil').innerText = berhasil.toLocaleString('id-ID');
+            document.getElementById('modalPersenGagal').innerText = formatPersenGagal;
+            document.getElementById('modalGagal').innerText = gagal.toLocaleString('id-ID');
+
+            currentPage = 1;
+            currentDrillDownOrders = generateOrderData(currentPeriodStr, area, metrik, volume, nilaiPersen);
+            
+            document.getElementById('modalListContainer').classList.remove('hidden');
+            document.getElementById('modalDetailContainer').classList.add('hidden');
+            
+            document.getElementById('filterStatusOrder').value = 'all';
+            document.getElementById('searchOrderId').value = '';
+            document.getElementById('sortOrder').value = 'fail_first';
+
+            renderDrillDownList();
+            document.getElementById('koreksiModal').classList.remove('hidden');
+        }
+
+        function onFilterChange() {
+            currentPage = 1;
+            renderDrillDownList();
+        }
+
+        function changePage(delta) {
+            currentPage += delta;
+            renderDrillDownList();
+        }
+
+        function renderDrillDownList() {
+            const filter = document.getElementById('filterStatusOrder').value;
+            const searchQ = document.getElementById('searchOrderId').value.toLowerCase();
+            const sortMethod = document.getElementById('sortOrder').value;
+            
+            let filtered = currentDrillDownOrders;
+            
+            if(filter === 'failed_uncorrected') filtered = filtered.filter(o => o.status === 'failed' && !o.correction.submitted);
+            else if(filter === 'failed_corrected') filtered = filtered.filter(o => o.status === 'failed' && o.correction.submitted);
+            else if(filter === 'success') filtered = filtered.filter(o => o.status === 'success');
+
+            if (searchQ.trim() !== '') {
+                filtered = filtered.filter(o => o.id.toLowerCase().includes(searchQ));
+            }
+
+            filtered.sort((a, b) => {
+                if (sortMethod === 'fail_first') {
+                    if (a.status === 'failed' && b.status === 'success') return -1;
+                    if (a.status === 'success' && b.status === 'failed') return 1;
+                    return 0;
+                } else if (sortMethod === 'success_first') {
+                    if (a.status === 'success' && b.status === 'failed') return -1;
+                    if (a.status === 'failed' && b.status === 'success') return 1;
+                    return 0;
+                } else if (sortMethod === 'id_asc') {
+                    return a.id.localeCompare(b.id);
+                } else if (sortMethod === 'date_desc') {
+                    if(a.planned_date > b.planned_date) return -1;
+                    if(a.planned_date < b.planned_date) return 1;
+                    return 0;
+                }
+                return 0;
+            });
+
+            const totalItems = filtered.length;
+            const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
+            
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const paginatedItems = filtered.slice(startIndex, startIndex + itemsPerPage);
+
+            const tbody = document.getElementById('tabelDrillDown');
+            let html = '';
+            
+            paginatedItems.forEach(o => {
+                let badge = '';
+                if(o.status === 'success') {
+                    badge = '<span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded text-[10px] font-bold border border-emerald-200">Berhasil</span>';
+                } else if (o.correction.submitted) {
+                    badge = '<span class="bg-amber-100 text-amber-700 px-2 py-0.5 rounded text-[10px] font-bold border border-amber-200">Koreksi Diajukan</span>';
+                } else {
+                    badge = '<span class="bg-rose-100 text-rose-700 px-2 py-0.5 rounded text-[10px] font-bold border border-rose-200 shadow-sm">Gagal</span>';
+                }
+
+                html += `<tr class="hover:bg-blue-50 relative hover:z-10 hover:shadow-sm transition-all cursor-pointer" onclick="showOrderDetail('${o.id}')">
+                    <td class="px-4 py-2.5 font-mono text-blue-600 font-bold">${o.id}</td>
+                    <td class="px-4 py-2.5">${badge}</td>
+                    <td class="px-4 py-2.5 text-right text-gray-400 font-medium text-[10px] uppercase">Lihat ❯</td>
+                </tr>`;
+            });
+            
+            if(paginatedItems.length === 0) {
+                html = `<tr><td colspan="3" class="px-4 py-8 text-center text-xs text-gray-500 font-medium">Tidak ada data order yang sesuai dengan filter ini.</td></tr>`;
+            }
+            tbody.innerHTML = html;
+
+            renderPaginationControls(totalPages, totalItems, filter);
+        }
+
+        function renderPaginationControls(totalPages, totalItems, filter) {
+            const container = document.getElementById('paginationControls');
+            
+            let infoSuksesHtml = '';
+            if (filter === 'all' || filter === 'success') {
+                const sampleSuccessCount = currentDrillDownOrders.filter(o => o.status === 'success').length;
+                if (totalSuccessActual > sampleSuccessCount) {
+                    infoSuksesHtml = `<div class="px-4 py-2 text-[10px] text-gray-500 bg-gray-50/50 border-b border-gray-200 font-medium">
+                        * Menampilkan ${sampleSuccessCount} dari total ${totalSuccessActual.toLocaleString('id-ID')} order berhasil.
+                    </div>`;
+                } else if (totalSuccessActual > 0) {
+                    infoSuksesHtml = `<div class="px-4 py-2 text-[10px] text-gray-500 bg-gray-50/50 border-b border-gray-200 font-medium">
+                        * Menampilkan ${sampleSuccessCount} order berhasil.
+                    </div>`;
+                }
+            }
+
+            let pButtonHtml = `
+            <div class="flex justify-between items-center px-4 py-2 bg-gray-50">
+                <span class="text-[11px] text-gray-600 font-medium">Halaman ${currentPage} dari ${totalPages} <span class="text-gray-400 ml-1">(${totalItems.toLocaleString('id-ID')} List Order)</span></span>
+                <div class="flex gap-2">
+                    <button onclick="changePage(-1)" ${currentPage === 1 ? 'disabled class="opacity-50 cursor-not-allowed text-xs px-2.5 py-1.5 bg-white border border-gray-300 rounded-md font-medium"' : 'class="text-xs px-2.5 py-1.5 bg-white border border-gray-300 rounded-md font-medium text-gray-700 hover:bg-gray-100 transition cursor-pointer"'}>Sebelumnya</button>
+                    <button onclick="changePage(1)" ${currentPage === totalPages || totalPages === 0 ? 'disabled class="opacity-50 cursor-not-allowed text-xs px-2.5 py-1.5 bg-white border border-gray-300 rounded-md font-medium"' : 'class="text-xs px-2.5 py-1.5 bg-white border border-gray-300 rounded-md font-medium text-gray-700 hover:bg-gray-100 transition cursor-pointer"'}>Selanjutnya</button>
+                </div>
+            </div>`;
+
+            container.innerHTML = infoSuksesHtml + pButtonHtml;
+        }
+
+        function showOrderDetail(orderId) {
+            currentSelectedOrder = currentDrillDownOrders.find(o => o.id === orderId);
+            if(!currentSelectedOrder) return;
+
+            document.getElementById('modalListContainer').classList.add('hidden');
+            document.getElementById('modalDetailContainer').classList.remove('hidden');
+
+            document.getElementById('detailOrderId').innerText = currentSelectedOrder.id;
+            document.getElementById('detailPlannedDate').innerText = currentSelectedOrder.planned_date;
+            document.getElementById('detailActualDate').innerText = currentSelectedOrder.actual_date ? currentSelectedOrder.actual_date : 'Belum Terkirim';
+
+            const statusEl = document.getElementById('detailOrderStatus');
+            const formContainer = document.getElementById('koreksiFormContainer');
+            const submittedContainer = document.getElementById('koreksiSubmittedContainer');
+
+            formContainer.classList.add('hidden');
+            submittedContainer.classList.add('hidden');
+            document.getElementById('koreksiReason').value = ''; 
+
+            if(currentSelectedOrder.status === 'success') {
+                statusEl.innerHTML = '<span class="text-emerald-600 bg-emerald-100 px-2 py-1 rounded">✅ Pengiriman Sukses</span>';
+            } else {
+                statusEl.innerHTML = '<span class="text-rose-600 bg-rose-100 px-2 py-1 rounded">🚨 Gagal/Tertunda</span>';
+                
+                if (currentSelectedOrder.correction.submitted) {
+                    submittedContainer.classList.remove('hidden');
+                    document.getElementById('koreksiSubmittedReason').innerText = `"${currentSelectedOrder.correction.reason}"`;
+                } else {
+                    formContainer.classList.remove('hidden');
+                }
+            }
+        }
+
+        function backToList() {
+            document.getElementById('modalDetailContainer').classList.add('hidden');
+            document.getElementById('modalListContainer').classList.remove('hidden');
+            currentSelectedOrder = null;
+        }
+
+        function submitKoreksi(event) {
+            event.preventDefault();
+            if(!currentSelectedOrder) return;
+            
+            const btn = document.getElementById('btnSubmitKoreksi');
+            const originalText = btn.innerText;
+            const reason = document.getElementById('koreksiReason').value;
+            
+            btn.innerText = "Menyimpan...";
+            btn.disabled = true;
+
+            setTimeout(() => { 
+                let corrections = JSON.parse(localStorage.getItem('kpi_corrections') || '{}');
+                corrections[currentSelectedOrder.id] = { reason: reason, timestamp: new Date().toISOString() };
+                localStorage.setItem('kpi_corrections', JSON.stringify(corrections));
+
+                currentSelectedOrder.correction = {
+                    submitted: true,
+                    reason: reason
+                };
+
+                showToast(`Koreksi berhasil diajukan untuk order ${currentSelectedOrder.id}`);
+
+                btn.innerText = originalText;
+                btn.disabled = false;
+                
+                backToList();
+                renderDrillDownList(); 
+            }, 500);
+        }
+
+        function resetDataDummy() {
+            if(confirm("Apakah Anda yakin ingin menghapus semua riwayat koreksi di Local Storage untuk keperluan demo?")) {
+                localStorage.removeItem('kpi_corrections');
+                showToast("Data koreksi berhasil direset");
+                if(!document.getElementById('koreksiModal').classList.contains('hidden')) {
+                    closeModal('koreksiModal');
+                }
+            }
+        }
+        
+        function bukaModalPerhatian() {
+            const ul = document.getElementById('listAreaPerhatian');
+            ul.innerHTML = '';
+            if (dataPerhatianSaatIni.length === 0) {
+                ul.innerHTML = '<div class="p-4 bg-emerald-50 rounded-xl border border-emerald-100 text-emerald-700 font-bold text-center">🎉 Luar biasa! Semua area berhasil mencapai target.</div>';
+            } else {
+                dataPerhatianSaatIni.forEach(item => {
+                    ul.innerHTML += `<li class="p-4 bg-white border border-rose-100 rounded-xl shadow-sm flex items-start gap-3"><div class="mt-1 w-2 h-2 rounded-full bg-rose-500"></div><div><span class="font-bold text-gray-900 block mb-1">Area ${item.area}</span><span class="text-sm text-gray-600">Metrik gagal: <span class="font-semibold text-rose-600">${item.masalah.join(' | ')}</span></span></div></li>`;
+                });
+            }
+            document.getElementById('perhatianModal').classList.remove('hidden');
+        }
+
+        // =====================================
+        // FUNGSI CLOSE MODAL (DIPERBARUI)
+        // =====================================
+        function closeModal(modalId) { 
+            const modal = document.getElementById(modalId);
+            
+            // 1. Tambahkan class exit untuk trigger animasi
+            modal.classList.add('modal-exit');
+            
+            // 2. Tunggu selama durasi animasi (200ms) sebelum benar-benar di-hidden
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('modal-exit'); // Bersihkan untuk pembukaan berikutnya
+            }, 200);
+        }
+
+        function initScrollAnimations() {
+            const observer = new IntersectionObserver((entries) => { entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add('active'); observer.unobserve(entry.target); } }); }, { threshold: 0.1 });
+            document.querySelectorAll('.reveal-element').forEach((el) => observer.observe(el));
+        }
+
+        function exportToCSV() {
+            let csvContent = "data:text/csv;charset=utf-8,";
+            
+            if (currentSegment === 'telco') {
+                csvContent += "Area,Total Pengiriman (Volume),OTD (%),POT (%),Gagal SLA (%),Tracking (%),Pra Survey (%),% Dismantle,OTDD (%),OTSS (%)\n";
+                currentDataTabel.forEach(row => {
+                    csvContent += `${row.area},${row.volume},${row.otd},${row.pot},${row.orderAge},${row.tracking},${row.praSurvey},${row.dismantle},${row.otdd},${row.otss}\n`;
+                });
+            } else {
+                csvContent += "Area,Total Pengiriman (Volume),% Dismantle,OTDD (%),OTSS (%)\n";
+                currentDataTabel.forEach(row => {
+                    csvContent += `${row.area},${row.volume},${row.dismantle},${row.otdd},${row.otss}\n`;
+                });
+            }
+            
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Laporan_KPI_Logistik_${currentSegment.toUpperCase()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        renderTabel(currentDataTabel);
+        updateBarChart(); updateLineChart(); initScrollAnimations(); 
+    </script>
+</body>
+
+</html>
